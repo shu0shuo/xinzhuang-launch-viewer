@@ -11,22 +11,23 @@
 <header class="hero">
   <div class="field-mark" aria-hidden="true"></div>
   <div class="wrap hero-inner">
-    <p class="venue"><i class="diamond" aria-hidden="true"></i>新莊棒球場</p>
-    <h1>今天打得出去嗎？</h1>
-    <p>調整擊球仰角，查看飛越全壘打牆所需的最低初速。</p>
+    <p class="venue"><i class="diamond" aria-hidden="true"></i><span data-en="Xinzhuang Baseball Stadium">新莊棒球場</span></p>
+    <button class="language-switch" id="language-switch" type="button" lang="en" hidden>English</button>
+    <h1 data-en="Will it clear the wall?">今天打得出去嗎？</h1>
+    <p data-en="Adjust the launch angle to see the minimum exit velocity needed to clear the outfield wall.">調整擊球仰角，查看飛越全壘打牆所需的最低初速。</p>
   </div>
 </header>
 <main class="wrap">
   <div class="dashboard">
-    <section class="panel control" aria-label="試算設定">
+    <section class="panel control" aria-label="試算設定" data-en-label="Calculation settings">
       <div>
         <div class="angle-head">
-          <h2><label for="angle">擊球仰角</label></h2>
+          <h2><label for="angle" data-en="Launch angle">擊球仰角</label></h2>
           <output id="angle-value" for="angle" aria-hidden="true">28°</output>
         </div>
         <input type="range" id="angle" min="15" max="45" value="28" step="0.5" aria-valuetext="28 度">
         <div class="limit" aria-hidden="true"><span>15°</span><span>45°</span></div>
-        <div class="choices" id="presets" role="group" aria-label="常用仰角">
+        <div class="choices" id="presets" role="group" aria-label="常用仰角" data-en-label="Launch angle presets">
           <button type="button" data-angle="25" aria-pressed="false">25°</button>
           <button type="button" data-angle="28" aria-pressed="true">28°</button>
           <button type="button" data-angle="30" aria-pressed="false">30°</button>
@@ -34,45 +35,54 @@
         </div>
       </div>
       <fieldset>
-        <legend>擊球方向</legend>
+        <legend data-en="Hit direction">擊球方向</legend>
         <div class="choices" id="directions">
-          <button type="button" data-field="left" aria-pressed="false">左外野</button>
-          <button type="button" data-field="center" aria-pressed="true">中外野</button>
-          <button type="button" data-field="right" aria-pressed="false">右外野</button>
+          <button type="button" data-field="left" aria-pressed="false" data-en="Left field">左外野</button>
+          <button type="button" data-field="center" aria-pressed="true" data-en="Center field">中外野</button>
+          <button type="button" data-field="right" aria-pressed="false" data-en="Right field">右外野</button>
         </div>
       </fieldset>
+      <fieldset class="wind-controls">
+        <legend data-en="Wind conditions">球場風況</legend>
+        <label for="wind-speed" data-en="Wind speed (m/s)">風速 (m/s)</label>
+        <input id="wind-speed" aria-describedby="wind-help" type="number" min="0" max="20" step="0.1" value="0">
+        <label for="wind-bearing" data-en="Wind blowing toward (°)">風吹向 (°)</label>
+        <input id="wind-bearing" aria-describedby="wind-help" type="number" min="0" max="359" step="1" value="0">
+        <small id="wind-help" data-en="From home plate, 0° points toward center field, 90° points right, and 180° points back toward home plate. The model uses the wind component along the hit direction.">從本壘看向中外野為 0°，往右為 90°，朝本壘為 180°。僅計算沿擊球方向的風速分量。</small>
+      </fieldset>
       <div class="result" role="status" aria-atomic="true">
-        <div class="result-label">最低擊球初速</div>
+        <div class="result-label" data-en="Minimum exit velocity">最低擊球初速</div>
         <div class="result-main"><strong id="speed">167.5</strong><span>km/h</span></div>
         <small id="mph">104.1 mph</small>
+        <small id="wind-delta"></small>
       </div>
     </section>
     <section class="panel chart-panel" aria-labelledby="trajectory-title">
       <div class="chart-head">
-        <h2 id="trajectory-title">過牆軌跡</h2>
-        <span>無風基準</span>
+        <h2 id="trajectory-title" data-en="Flight path">過牆軌跡</h2>
+        <span id="wind-summary">無風</span>
       </div>
       <canvas class="chart" id="trajectory" role="img" aria-label="28 度中外野過牆軌跡"></canvas>
       <div class="chart-foot">
-        <span class="key">臨界球路</span>
-        <span class="key wall">全壘打牆 <strong id="wall-label">121.9 m 距離／2.5 m 高</strong></span>
+        <span class="key" data-en="Minimum-speed trajectory">臨界球路</span>
+        <span class="key wall"><span data-en="Outfield wall">全壘打牆</span> <strong id="wall-label">121.9 m 距離／2.5 m 高</strong></span>
       </div>
     </section>
   </div>
   <section class="panel comparison" aria-labelledby="comparison-title">
-    <h2 id="comparison-title">外野方向比較</h2>
+    <h2 id="comparison-title" data-en="Compare outfield directions">外野方向比較</h2>
     <table>
-      <thead><tr><th scope="col">方向</th><th scope="col">本壘至牆</th><th scope="col">採用牆高</th><th scope="col">最低初速 (km/h)</th></tr></thead>
+      <thead><tr><th scope="col" data-en="Direction">方向</th><th scope="col" data-en="Wall distance">本壘至牆</th><th scope="col" data-en="Wall height">採用牆高</th><th scope="col" data-en="Min. exit velocity (km/h)">最低初速 (km/h)</th></tr></thead>
       <tbody>
-        <tr id="row-left"><th scope="row">左外野標竿</th><td>99.0 m</td><td>2.5 m</td><td><strong id="speed-left"></strong></td></tr>
-        <tr id="row-center" class="active"><th scope="row">中外野</th><td>121.9 m</td><td>2.5 m</td><td><strong id="speed-center"></strong></td></tr>
-        <tr id="row-right"><th scope="row">右外野標竿</th><td>99.0 m</td><td>2.5 m</td><td><strong id="speed-right"></strong></td></tr>
+        <tr id="row-left"><th scope="row" data-en="Left-field foul pole">左外野標竿</th><td>99.0 m</td><td>2.5 m</td><td><strong id="speed-left"></strong></td></tr>
+        <tr id="row-center" class="active"><th scope="row" data-en="Center field">中外野</th><td>121.9 m</td><td>2.5 m</td><td><strong id="speed-center"></strong></td></tr>
+        <tr id="row-right"><th scope="row" data-en="Right-field foul pole">右外野標竿</th><td>99.0 m</td><td>2.5 m</td><td><strong id="speed-right"></strong></td></tr>
       </tbody>
     </table>
   </section>
   <footer class="notes">
-    <p>以球心抵達牆面時的高度等於牆頂為門檻。假設氣溫 25.6°C、相對濕度 50%、海拔 0 m，倒旋依模型估算。三個方向共用場勘報告的 2.5 m 牆高。</p>
-    <p><a href="https://baseball.physics.illinois.edu/trajectory-calculator-new.html">Alan Nathan 2016 年二維飛行模型</a> · <a href="https://www.sa.gov.tw/Resource/Attachment/f1494407597005.pdf">體育署場地調查報告（表 1-1）</a></p>
+    <p data-en="At the threshold, the center of the ball reaches the top of the wall. The model estimates backspin and assumes 25.6°C, 50% relative humidity, and sea level. All three directions use the 2.5 m wall height from the stadium survey.">以球心抵達牆面時的高度等於牆頂為門檻。假設氣溫 25.6°C、相對濕度 50%、海拔 0 m，倒旋依模型估算。三個方向共用場勘報告的 2.5 m 牆高。</p>
+    <p><a href="https://baseball.physics.illinois.edu/trajectory-calculator-new.html" data-en="Alan Nathan’s 2016 two-dimensional flight model">Alan Nathan 2016 年二維飛行模型</a> · <a href="https://www.sa.gov.tw/Resource/Attachment/f1494407597005.pdf" data-en="Sports Administration stadium survey (Table 1-1)">體育署場地調查報告（表 1-1）</a></p>
   </footer>
   <noscript>請啟用 JavaScript 以使用試算器。</noscript>
 </main>

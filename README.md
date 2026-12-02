@@ -31,3 +31,16 @@
 | 右外野標竿 | 99.0 m | 148.1 km/h | 145.6 km/h | 144.8 km/h |
 
 [Alan Nathan 的軌跡計算器與試算表](https://baseball.physics.illinois.edu/trajectory-calculator-new.html) · [體育署場地調查報告，表 1-1](https://www.sa.gov.tw/Resource/Attachment/f1494407597005.pdf)
+
+## 風速與風向
+
+輸入 0–20 m/s 的固定水平風速和風吹向。以本壘往中外野為 0°，往右外野標竿為 45°，往左外野標竿為 315°，朝本壘為 180°。氣象資料通常提供風的來向，輸入前需加 180° 並對 360° 取餘數。表格對各方向分別計算，主結果顯示相對無風的初速差。若搜尋上限 155 mph 的測試球路未達牆高，則顯示「—」。
+
+令 W 為風速、β 為風吹向、φ 為擊球方向。沿擊球線的風速為 W cos(β − φ)。在每一步，用相對空氣速度 u = (vₓ − W cos(β − φ), vᵧ) 計算阻力與馬格努斯力，並用相對地面的速度推進球的位置。
+
+- 阻力 Fᴅ = −½ρACᴅ |u|u
+- 純倒旋的升力 Fʟ = ½ρACʟ |u|(−uᵧ, uₓ)
+
+這是二維近似。垂直於擊球線的風分量在此模型中被略去，因此無法預測側風造成的偏移或是否吹成界外球。
+
+[Alan Nathan，Analysis of Baseball Trajectories，第二節](https://baseball.physics.illinois.edu/TrajectoryAnalysis.pdf)

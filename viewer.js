@@ -8,6 +8,35 @@ const directionButtons = [...document.querySelectorAll("[data-field]")];
 let activeField = "center";
 let currentPlot;
 
+const languageSwitch = byId("language-switch");
+const localizedText = [...document.querySelectorAll("[data-en]")]
+  .map(element => [element, element.textContent]);
+const localizedLabels = [...document.querySelectorAll("[data-en-label]")]
+  .map(element => [element, element.getAttribute("aria-label")]);
+const chineseTitle = document.title;
+let english = false;
+
+function translate(chinese, englishText) {
+  return english ? englishText : chinese;
+}
+
+languageSwitch.hidden = false;
+languageSwitch.addEventListener("click", () => {
+  english = !english;
+  document.documentElement.lang = translate("zh-Hant", "en");
+  document.title = translate(chineseTitle, "Will it clear the wall? | Xinzhuang Baseball Stadium");
+  languageSwitch.lang = translate("en", "zh-Hant");
+  languageSwitch.textContent = translate("English", "繁體中文");
+
+  for (const [element, chinese] of localizedText) {
+    element.textContent = translate(chinese, element.dataset.en);
+  }
+  for (const [element, chinese] of localizedLabels) {
+    element.setAttribute("aria-label", translate(chinese, element.dataset.enLabel));
+  }
+  update();
+});
+
 function plot({points, field, angle}) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
@@ -17,6 +46,14 @@ function plot({points, field, angle}) {
   canvas.height = Math.round(height * ratio);
   const ctx = canvas.getContext("2d");
   ctx.scale(ratio, ratio);
+  if (!points.length) {
+    const message = translate("搜尋範圍內無過牆軌跡", "No wall-clearing trajectory in the search range");
+    ctx.font = "14px system-ui, sans-serif";
+    ctx.fillStyle = "#4d6466";
+    ctx.fillText(message, 12, 24);
+    canvas.setAttribute("aria-label", message);
+    return;
+  }
 
   const left = 35;
   const right = width - 17;
@@ -32,7 +69,7 @@ function plot({points, field, angle}) {
   ctx.font = "12px system-ui, sans-serif";
   ctx.fillStyle = "#4d6466";
   ctx.textAlign = "left";
-  ctx.fillText("高度 (m)", 0, 13);
+  ctx.fillText(translate("高度 (m)", "Height (m)"), 0, 13);
   for (let m = 0; m <= maxY; m += yStep) {
     const y = yAt(m);
     ctx.strokeStyle = m ? "#e5ebe4" : "#9eaea5";
@@ -48,7 +85,7 @@ function plot({points, field, angle}) {
   for (let m = 0; m <= 120; m += xStep) {
     ctx.fillText(m, xAt(m), bottom + 15);
   }
-  ctx.fillText("距本壘 (m)", (left + right) / 2, height - 3);
+  ctx.fillText(translate("距本壘 (m)", "Distance from home plate (m)"), (left + right) / 2, height - 3);
 
   const wallX = xAt(field.distance);
   const wallY = yAt(wallHeight);
@@ -77,28 +114,48 @@ function plot({points, field, angle}) {
   ctx.arc(wallX, wallY, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  canvas.setAttribute("aria-label", angle + " 度" + field.name + "的過牆軌跡，最高點約 " +
-    peak.toFixed(1) + " 公尺，在距本壘 " + field.distance + " 公尺處達到牆高 2.5 公尺");
+  const fieldLabel = byId("row-" + activeField).querySelector("th").textContent;
+  canvas.setAttribute("aria-label", translate(
+    `${angle} 度${fieldLabel}的過牆軌跡，最高點約 ${peak.toFixed(1)} 公尺，在距本壘 ${field.distance} 公尺處達到牆高 ${wallHeight} 公尺`,
+    `${angle}° trajectory to ${fieldLabel}. Peak height ${peak.toFixed(1)} m. Reaches the ${wallHeight} m wall at ${field.distance} m.`
+  ));
 }
 
 function update() {
   const angle = Number(angleInput.value);
   const field = fields[activeField];
-  const speedByDistance = new Map();
-  for (const [id, {distance}] of Object.entries(fields)) {
-    if (!speedByDistance.has(distance)) speedByDistance.set(distance, threshold(angle, distance));
-    byId("speed-" + id).textContent = (speedByDistance.get(distance) * mphToKmh).toFixed(1);
+  const windSpeedInput = byId("wind-speed");
+  const windBearingInput = byId("wind-bearing");
+  const windSpeed = Math.min(20, Math.max(0, Number(windSpeedInput.value)));
+  const windBearing = Number(windBearingInput.value);
+  const windByField = new Map();
+  const speedByField = new Map();
+  for (const [id, {distance, bearing}] of Object.entries(fields)) {
+    const wind = windSpeed * Math.cos((windBearing - bearing) * Math.PI / 180);
+    const mph = threshold(angle, distance, wind);
+    windByField.set(id, wind);
+    speedByField.set(id, mph);
+    byId("speed-" + id).textContent = mph === null ? "—" : (mph * mphToKmh).toFixed(1);
     byId("row-" + id).classList.toggle("active", id === activeField);
   }
 
-  const mph = speedByDistance.get(field.distance);
+  const mph = speedByField.get(activeField);
+  const wind = windByField.get(activeField);
+  const baseline = threshold(angle, field.distance);
+  const delta = mph === null || baseline === null ? null : (mph - baseline) * mphToKmh;
+  byId("wind-summary").textContent = Math.abs(wind) < 0.05
+    ? translate("沿擊球方向 0.0 m/s", "Along hit direction 0.0 m/s")
+    : (wind > 0 ? translate("順風 ", "Tailwind ") : translate("逆風 ", "Headwind ")) + Math.abs(wind).toFixed(1) + " m/s";
+  const roundedDelta = Number(delta?.toFixed(1));
+  byId("wind-delta").textContent = delta === null ? "" : translate("較無風 ", "vs. calm air ") + (roundedDelta > 0 ? "+" : "")
+    + roundedDelta.toFixed(1) + " km/h";
   byId("angle-value").textContent = angle + "°";
-  angleInput.setAttribute("aria-valuetext", angle + " 度");
+  angleInput.setAttribute("aria-valuetext", angle + translate(" 度", " degrees"));
   const progress = (angle - Number(angleInput.min)) / (Number(angleInput.max) - Number(angleInput.min)) * 100;
   angleInput.style.background = "linear-gradient(to right, var(--accent) " + progress + "%, #e2eae1 " + progress + "%)";
-  byId("speed").textContent = (mph * mphToKmh).toFixed(1);
-  byId("mph").textContent = mph.toFixed(1) + " mph";
-  byId("wall-label").textContent = field.distance.toFixed(1) + " m 距離／" + wallHeight.toFixed(1) + " m 高";
+  byId("speed").textContent = mph === null ? "—" : (mph * mphToKmh).toFixed(1);
+  byId("mph").textContent = mph === null ? translate("搜尋範圍內無過牆初速", "No qualifying speed in the search range") : mph.toFixed(1) + " mph";
+  byId("wall-label").textContent = field.distance.toFixed(1) + translate(" m 距離／", " m away / ") + wallHeight.toFixed(1) + translate(" m 高", " m high");
 
   for (const button of presetButtons) {
     button.setAttribute("aria-pressed", Number(button.dataset.angle) === angle);
@@ -108,12 +165,14 @@ function update() {
   }
 
   const points = [];
-  trajectory(mph, angle, field.distance, points);
+  if (mph !== null) trajectory(mph, angle, field.distance, points, wind);
   currentPlot = {points, field, angle};
   plot(currentPlot);
 }
 
 angleInput.addEventListener("input", update);
+byId("wind-speed").addEventListener("input", update);
+byId("wind-bearing").addEventListener("input", update);
 for (const button of presetButtons) {
   button.addEventListener("click", () => { angleInput.value = button.dataset.angle; update(); });
 }
